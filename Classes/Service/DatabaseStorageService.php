@@ -78,12 +78,6 @@ class DatabaseStorageService
 
     /**
      * @Flow\Inject
-     * @var ContextFactory
-     */
-    protected $contextFactory;
-
-    /**
-     * @Flow\Inject
      * @var ResourceManager
      */
     protected $resourceManager;
@@ -249,9 +243,7 @@ class DatabaseStorageService
             }
         }
 
-        $context = $this->contextFactory->create(
-            $contextProperties
-        );
+        $context = new \Neos\Rector\ContentRepository90\Legacy\LegacyContextStub($contextProperties);
 
         // Find the finisher belonging to the formStorageIdentifier
         $q = new FlowQuery([$context->getNode(SiteService::SITES_ROOT_PATH)]);
@@ -273,7 +265,7 @@ class DatabaseStorageService
         // Find the NodeBasedForm owning the Finisher
         $q = new FlowQuery([$finisherNodes[0]]);
         $formNode = $q->parents('[instanceof Neos.Form.Builder:NodeBasedForm]')->get(0);
-        if (!$formNode instanceof NodeInterface) {
+        if (!$formNode instanceof \Neos\ContentRepository\Core\Projection\ContentGraph\Node) {
             // No NodeBasedForm found, return
             $nextDimensions = next($this->preparedDimensions);
 
@@ -301,10 +293,10 @@ class DatabaseStorageService
 
         $mapping = [];
 
-        /** @var NodeInterface $formElement */
+        /** @var \Neos\ContentRepository\Core\Projection\ContentGraph\Node $formElement */
         foreach ($formElements as $formElement) {
             // UUID of the FormElement node
-            $nodeIdentifier = (string)$formElement->getNodeAggregateIdentifier();
+            $nodeIdentifier = (string)$formElement->aggregateId;
             // Given identifier of the FormElement
             $speakingIdentifier = $formElement->getProperty('identifier');
             // Label of the FormElement
@@ -313,7 +305,7 @@ class DatabaseStorageService
             $displayLabel = $label ?: $speakingIdentifier ?: $nodeIdentifier;
 
             $mapping[] = [
-                'nodeTypeName' => $formElement->getNodeType()->getName(),
+                'nodeTypeName' => $formElement->nodeTypeName->value,
                 'nodeIdentifier' => $nodeIdentifier,
                 'speakingIdentifier' => $speakingIdentifier,
                 'label' => $label,
